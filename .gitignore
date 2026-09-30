@@ -28,3 +28,5 @@ yarn-error.log*
 
 # vercel
 .vercel
+# nested standalone app (separate git repo, own remote)
+/devlearn/
