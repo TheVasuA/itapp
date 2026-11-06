@@ -1,0 +1,2160 @@
+/* ==========================================================================
+   DevCheet design system (components/layout, components/home, components/docs)
+   ==========================================================================
+
+   Why plain CSS instead of Tailwind utilities:
+
+   globals.css imports Tailwind's theme + utilities into cascade *layers*
+   and deliberately skips preflight, while the old site stylesheet
+   (cheat-sheet.css) is unlayered. Unlayered rules always beat layered ones,
+   so `section`, `h1..h6`, `a:link`, `ul` … in cheat-sheet.css would win over
+   any Tailwind utility used here. This file is unlayered too and is
+   imported after cheat-sheet.css (see app/layout.tsx), so it wins on equal
+   specificity.
+
+   Two rules of thumb kept throughout:
+   - Everything is scoped under `.dc-page` so nothing leaks into the cheat
+     sheet routes.
+   - Selectors that could collide with cheat-sheet.css element selectors
+     (`a:link` = specificity 0-1-1, `h1..h6` = 0-0-1, `nav` = 0-0-1 …) are
+     written with the `.dc-page` prefix, which puts them at 0-2-0 or higher.
+
+   Light/dark follows <html data-theme="dark"> (components/layout/ThemeToggle +
+   public/theme-init.js). The header, hero, doc header, CTA banner and footer
+   are dark in *both* themes by design — that is the look of the reference
+   design. Only the "page" and card surfaces flip.
+   ========================================================================== */
+
+.dc-page {
+    /* Brand */
+    --dc-green: #22c55e;
+    --dc-green-strong: #16a34a;
+    --dc-green-bright: #2ee089;
+    --dc-green-soft: rgba(34, 197, 94, 0.12);
+
+    /* Always-dark surfaces (header, hero, CTA, footer) */
+    --dc-ink: #0a0e14;
+    --dc-ink-hero: #05090f;
+    --dc-ink-panel: #0d1520;
+    --dc-on-ink: #ffffff;
+    --dc-on-ink-muted: rgba(255, 255, 255, 0.62);
+    --dc-on-ink-faint: rgba(255, 255, 255, 0.42);
+    --dc-hairline: rgba(255, 255, 255, 0.08);
+
+    /* Themed surfaces */
+    --dc-surface: #ffffff;
+    --dc-surface-alt: #f7f9fa;
+    --dc-strip: #eef2f4;
+    --dc-text: #101828;
+    --dc-text-muted: #667085;
+    --dc-border: #e4e8ec;
+    --dc-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+    --dc-shadow-lg: 0 10px 24px rgba(16, 24, 40, 0.08);
+
+    --dc-radius: 10px;
+    --dc-radius-lg: 14px;
+    --dc-max: 1200px;
+
+    background-color: var(--dc-surface-alt);
+    color: var(--dc-text);
+    font-family: var(--font-sans, "Source Sans Pro", system-ui, sans-serif);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+}
+
+html.dark .dc-page {
+    --dc-surface: #191c22;
+    --dc-surface-alt: #14161a;
+    --dc-strip: #191c22;
+    --dc-text: #e8eaed;
+    --dc-text-muted: #a0a5ad;
+    --dc-border: #2a2f38;
+    --dc-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --dc-shadow-lg: 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+/* No Tailwind preflight in this app — set the basics ourselves. */
+.dc-page,
+.dc-page *,
+.dc-page *::before,
+.dc-page *::after {
+    box-sizing: border-box;
+}
+
+.dc-page p,
+.dc-page pre,
+.dc-page figure {
+    margin: 0;
+}
+
+/* Visually hidden but still announced (the search field's label). */
+.dc-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+.dc-page ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.dc-page button,
+.dc-page input {
+    font: inherit;
+    color: inherit;
+}
+
+.dc-page svg {
+    display: block;
+    flex: none;
+}
+
+/* cheat-sheet.css: `a:link, a:visited { color:#00008b }` (0-1-1).
+   `.dc-page a` is 0-1-1 as well and lands later in the cascade. Anything
+   that needs its own colour below is written as `.dc-page .dc-x` (0-2-0). */
+.dc-page a {
+    color: inherit;
+    text-decoration: none;
+}
+
+/* The sticky DevCheet header is taller than the old 40px nav globals.css
+   accounts for, so in-page anchors need a bigger offset. */
+.dc-page [id] {
+    scroll-margin-top: 80px;
+}
+
+.dc-page :focus-visible {
+    outline: 2px solid var(--dc-green);
+    outline-offset: 2px;
+    border-radius: 6px;
+}
+
+.dc-container {
+    width: 100%;
+    max-width: var(--dc-max);
+    margin: 0 auto;
+    padding: 0 24px;
+}
+
+.dc-page .dc-section-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    color: var(--dc-green);
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+.dc-section-icon {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background-color: var(--dc-green-soft);
+    color: var(--dc-green-strong);
+}
+
+.dc-section-sub {
+    margin-top: 6px;
+    color: var(--dc-text-muted);
+    font-size: 14px;
+}
+
+/* =========================================================================
+   Header
+   ========================================================================= */
+
+.dc-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background-color: var(--dc-ink);
+    border-bottom: 1px solid var(--dc-hairline);
+}
+
+.dc-header-inner {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 60px;
+}
+
+/* cheat-sheet.css turns every <nav> into the old site's fixed top bar.
+   Undo that for the two navs on this page (header + footer). */
+.dc-page nav {
+    position: static;
+    z-index: auto;
+    width: auto;
+    min-width: 0;
+    min-height: 0;
+    background-color: transparent;
+}
+
+.dc-page .dc-nav {
+    position: static;
+    z-index: auto;
+    display: flex;
+    flex: 1 1 auto;
+    align-items: stretch;
+    justify-content: center;
+    gap: 2px;
+    width: auto;
+    min-width: 0;
+    min-height: 0;
+    background-color: transparent;
+}
+
+/* Used on <a>, <span> (Blog, disabled) and <button> (the Cheat Sheets
+   dropdown), hence the button resets. */
+.dc-page .dc-nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 20px 12px 18px;
+    border-width: 0 0 2px;
+    border-style: solid;
+    border-color: transparent;
+    background-color: transparent;
+    color: var(--dc-on-ink-muted);
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.dc-page .dc-nav-link:hover {
+    color: var(--dc-on-ink);
+}
+
+.dc-page .dc-nav-link.is-active {
+    color: var(--dc-green-bright);
+    border-bottom-color: var(--dc-green-bright);
+}
+
+.dc-page .dc-nav-link[aria-disabled="true"] {
+    cursor: default;
+    opacity: 0.55;
+}
+
+/* Logo -------------------------------------------------------------------- */
+
+.dc-page .dc-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex: none;
+}
+
+.dc-logo-mark {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid rgba(34, 197, 94, 0.28);
+    border-radius: 9px;
+    background-color: var(--dc-green-soft);
+    color: var(--dc-green-bright);
+}
+
+.dc-logo-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+}
+
+.dc-logo-name {
+    color: var(--dc-on-ink);
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+.dc-logo-name b {
+    color: var(--dc-green-bright);
+    font-weight: 800;
+}
+
+.dc-logo-tag {
+    color: var(--dc-on-ink-faint);
+    font-size: 10.5px;
+    letter-spacing: 0.01em;
+}
+
+/* Header actions --------------------------------------------------------- */
+
+.dc-header-actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+}
+
+.dc-icon-btn {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--dc-hairline);
+    border-radius: 9px;
+    background-color: rgba(255, 255, 255, 0.05);
+    color: rgba(255, 255, 255, 0.78);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.dc-icon-btn:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+    color: var(--dc-on-ink);
+}
+
+.dc-theme {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--dc-hairline);
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+.dc-theme-btn {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border: 0;
+    border-radius: 999px;
+    background-color: transparent;
+    color: rgba(255, 255, 255, 0.65);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.dc-theme-btn:hover {
+    color: var(--dc-on-ink);
+}
+
+.dc-theme-btn[aria-pressed="true"] {
+    background-color: rgba(255, 255, 255, 0.92);
+    color: #0b1220;
+}
+
+.dc-page .dc-gh-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 34px;
+    padding: 0 13px;
+    border-radius: 9px;
+    background-color: var(--dc-green-strong);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    transition: background-color 0.15s ease;
+}
+
+.dc-page .dc-gh-btn:hover {
+    background-color: #15803d;
+}
+
+.dc-menu-btn {
+    display: none;
+}
+
+/* =========================================================================
+   Hero
+   ========================================================================= */
+
+.dc-hero {
+    position: relative;
+    overflow: hidden;
+    background-color: var(--dc-ink-hero);
+    background-image: radial-gradient(
+            60% 80% at 78% 42%,
+            rgba(22, 163, 116, 0.22),
+            transparent 70%
+        ),
+        radial-gradient(
+            50% 70% at 12% 10%,
+            rgba(37, 99, 235, 0.14),
+            transparent 70%
+        );
+    color: var(--dc-on-ink);
+}
+
+.dc-hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+    align-items: center;
+    padding: 52px 0 56px;
+}
+
+@media (min-width: 1000px) {
+    .dc-hero-grid {
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+        gap: 40px;
+        padding: 60px 0 64px;
+    }
+}
+
+.dc-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--dc-green-bright);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.dc-eyebrow svg {
+    color: var(--dc-green);
+}
+
+.dc-page .dc-hero-title {
+    margin: 14px 0 0;
+    padding: 0;
+    color: var(--dc-on-ink);
+    font-size: clamp(38px, 6.2vw, 58px);
+    font-weight: 800;
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+}
+
+.dc-page .dc-hero-title b {
+    color: var(--dc-green-bright);
+    font-weight: 800;
+}
+
+.dc-page .dc-hero-subtitle {
+    margin: 4px 0 0;
+    padding: 0;
+    color: var(--dc-on-ink);
+    font-size: clamp(20px, 2.6vw, 27px);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+}
+
+.dc-hero-copy {
+    max-width: 46ch;
+    margin-top: 14px;
+    color: var(--dc-on-ink-muted);
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+/* Search ---------------------------------------------------------------- */
+
+.dc-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 520px;
+    margin-top: 22px;
+    padding: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 12px;
+    background-color: #ffffff;
+}
+
+html.dark .dc-search {
+    background-color: #f3f5f7;
+}
+
+.dc-search-icon {
+    margin-left: 8px;
+    color: #98a2b3;
+}
+
+.dc-search-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    border: 0;
+    background-color: transparent;
+    color: #101828;
+    font-size: 14.5px;
+    outline: none;
+}
+
+.dc-search-input::placeholder {
+    color: #98a2b3;
+}
+
+.dc-search-input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.dc-search-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 38px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 9px;
+    background-color: var(--dc-green-strong);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.dc-search-btn:hover {
+    background-color: #15803d;
+}
+
+.dc-popular {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.dc-popular-label {
+    color: var(--dc-on-ink-muted);
+    font-size: 12.5px;
+    font-weight: 700;
+}
+
+.dc-page .dc-pill {
+    display: inline-flex;
+    align-items: center;
+    height: 26px;
+    padding: 0 12px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.07);
+    color: rgba(255, 255, 255, 0.86);
+    font-size: 12px;
+    font-weight: 600;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.dc-page .dc-pill:hover {
+    border-color: rgba(46, 224, 137, 0.5);
+    background-color: rgba(34, 197, 94, 0.16);
+    color: var(--dc-on-ink);
+}
+
+.dc-page .dc-pill.is-active {
+    border-color: var(--dc-green-bright);
+    background-color: rgba(34, 197, 94, 0.22);
+    color: var(--dc-on-ink);
+}
+
+/* Hero artwork ---------------------------------------------------------- */
+
+.dc-hero-art {
+    justify-self: center;
+    width: 100%;
+    max-width: 560px;
+}
+
+.dc-hero-art svg {
+    width: 100%;
+    height: auto;
+}
+
+.dc-scribble {
+    font-family: "Segoe Script", "Bradley Hand", "Comic Sans MS", cursive;
+}
+
+/* =========================================================================
+   Popular cheat sheets
+   ========================================================================= */
+
+.dc-page .dc-section {
+    display: block;
+    grid-column: auto;
+    margin: 0;
+    padding: 0;
+    grid-template-columns: none;
+}
+
+.dc-sheets {
+    background-color: var(--dc-surface-alt);
+    padding: 40px 0 8px;
+}
+
+.dc-section-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.dc-page .dc-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    color: var(--dc-green-strong);
+    font-size: 12.5px;
+    font-weight: 700;
+}
+
+.dc-page .dc-more:hover {
+    text-decoration: underline;
+}
+
+.dc-grid {
+    display: grid;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 22px;
+}
+
+@media (min-width: 520px) {
+    .dc-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 820px) {
+    .dc-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1100px) {
+    .dc-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+}
+
+.dc-page .dc-card {
+    display: flex;
+    flex-direction: column;
+    min-height: 172px;
+    padding: 16px;
+    border: 1px solid var(--dc-border);
+    border-radius: var(--dc-radius-lg);
+    background-color: var(--dc-surface);
+    box-shadow: var(--dc-shadow);
+    transition: transform 0.15s ease, box-shadow 0.15s ease,
+        border-color 0.15s ease;
+}
+
+.dc-page a.dc-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(34, 197, 94, 0.45);
+    box-shadow: var(--dc-shadow-lg);
+}
+
+.dc-card-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.dc-tile {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+/* The card title is an <h3>, so it needs the `.dc-page` prefix (0-2-0) to
+   outrank cheat-sheet.css's `h1..h6 { margin: 0; padding: 6px 12px }`
+   (0-0-1) — hence the explicit padding reset. */
+.dc-page .dc-card-title {
+    display: block;
+    margin: 12px 0 0;
+    padding: 0;
+    color: var(--dc-text);
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+}
+
+.dc-card-copy {
+    display: block;
+    margin-top: 6px;
+    color: var(--dc-text-muted);
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+
+.dc-card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid var(--dc-border);
+    color: var(--dc-text-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.dc-card-foot svg {
+    color: var(--dc-text-muted);
+    transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.dc-page a.dc-card:hover .dc-card-foot svg {
+    transform: translateX(3px);
+    color: var(--dc-green-strong);
+}
+
+.dc-soon {
+    display: inline-flex;
+    align-items: center;
+    height: 18px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background-color: var(--dc-green-soft);
+    color: var(--dc-green-strong);
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.dc-empty {
+    margin-top: 22px;
+    padding: 28px;
+    border: 1px dashed var(--dc-border);
+    border-radius: var(--dc-radius-lg);
+    background-color: var(--dc-surface);
+    color: var(--dc-text-muted);
+    font-size: 14px;
+    text-align: center;
+}
+
+/* =========================================================================
+   Feature strip
+   ========================================================================= */
+
+.dc-features {
+    padding: 28px 0 0;
+}
+
+.dc-features-inner {
+    display: grid;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: 20px;
+    padding: 20px 22px;
+    border: 1px solid var(--dc-border);
+    border-radius: var(--dc-radius-lg);
+    background-color: var(--dc-strip);
+}
+
+@media (min-width: 620px) {
+    .dc-features-inner {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1000px) {
+    .dc-features-inner {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0;
+    }
+
+    .dc-feature + .dc-feature {
+        border-left: 1px solid var(--dc-border);
+        padding-left: 22px;
+    }
+
+    .dc-feature {
+        padding-right: 22px;
+    }
+}
+
+.dc-feature {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.dc-feature-icon {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex: none;
+    border-radius: 999px;
+    background-color: var(--dc-green-strong);
+    color: #ffffff;
+}
+
+.dc-feature-name {
+    color: var(--dc-text);
+    font-size: 13.5px;
+    font-weight: 700;
+}
+
+.dc-feature-copy {
+    margin-top: 3px;
+    color: var(--dc-text-muted);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+/* =========================================================================
+   CTA banner
+   ========================================================================= */
+
+.dc-cta {
+    padding: 28px 0 44px;
+}
+
+.dc-cta-inner {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+    padding: 22px 24px;
+    border-radius: var(--dc-radius-lg);
+    background-color: var(--dc-ink-panel);
+    background-image: radial-gradient(
+        70% 140% at 88% 50%,
+        rgba(22, 163, 116, 0.2),
+        transparent 70%
+    );
+    color: var(--dc-on-ink);
+}
+
+.dc-cta-icon {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    flex: none;
+    border: 1px solid rgba(34, 197, 94, 0.3);
+    border-radius: 11px;
+    background-color: var(--dc-green-soft);
+    color: var(--dc-green-bright);
+}
+
+.dc-cta-text {
+    flex: 1 1 260px;
+    min-width: 0;
+}
+
+.dc-page .dc-cta-title {
+    margin: 0;
+    padding: 0;
+    color: var(--dc-green);
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+.dc-cta-copy {
+    margin-top: 3px;
+    color: var(--dc-on-ink-muted);
+    font-size: 13px;
+}
+
+.dc-page .dc-cta-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+    height: 40px;
+    padding: 0 18px;
+    border-radius: 10px;
+    background-color: var(--dc-green-strong);
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 700;
+    transition: background-color 0.15s ease;
+}
+
+.dc-page .dc-cta-btn:hover {
+    background-color: #15803d;
+}
+
+.dc-cta-code {
+    display: none;
+    flex: none;
+    margin-left: auto;
+    padding-left: 8px;
+    color: rgba(255, 255, 255, 0.5);
+    font-family: var(--font-family-code, monospace);
+    font-size: 11px;
+    line-height: 1.55;
+    white-space: pre;
+}
+
+.dc-cta-code i {
+    color: #7dd3fc;
+    font-style: normal;
+}
+
+.dc-cta-code b {
+    color: var(--dc-green-bright);
+    font-weight: 400;
+}
+
+@media (min-width: 1080px) {
+    .dc-cta-code {
+        display: block;
+    }
+}
+
+/* =========================================================================
+   Footer
+   ========================================================================= */
+
+.dc-footer {
+    background-color: var(--dc-ink);
+    border-top: 1px solid var(--dc-hairline);
+    color: var(--dc-on-ink-muted);
+}
+
+.dc-footer-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+    align-items: center;
+    padding: 22px 0;
+}
+
+@media (min-width: 900px) {
+    .dc-footer-inner {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: 24px;
+    }
+}
+
+.dc-footer-links {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 26px;
+}
+
+.dc-page .dc-footer-link {
+    color: var(--dc-on-ink-muted);
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.dc-page .dc-footer-link:hover {
+    color: var(--dc-on-ink);
+}
+
+.dc-footer-end {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+@media (min-width: 900px) {
+    .dc-footer-end {
+        justify-content: flex-end;
+    }
+}
+
+.dc-socials {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.dc-page .dc-social {
+    color: var(--dc-on-ink-faint);
+    transition: color 0.15s ease;
+}
+
+.dc-page .dc-social:hover {
+    color: var(--dc-on-ink);
+}
+
+.dc-footer-legal {
+    text-align: right;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.dc-footer-legal span {
+    display: block;
+    color: var(--dc-on-ink-faint);
+}
+
+/* =========================================================================
+   Narrow screens: the centred nav collapses behind a menu button
+   ========================================================================= */
+
+@media (max-width: 899px) {
+    .dc-menu-btn {
+        display: grid;
+    }
+
+    .dc-page .dc-nav {
+        display: none;
+        order: 3;
+        flex: 1 1 100%;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-start;
+        padding: 4px 0 12px;
+        border-top: 1px solid var(--dc-hairline);
+    }
+
+    .dc-page .dc-nav.is-open {
+        display: flex;
+    }
+
+    .dc-header-inner {
+        flex-wrap: wrap;
+    }
+
+    .dc-page .dc-nav-link {
+        padding: 11px 4px;
+        border-bottom: 0;
+        border-left: 2px solid transparent;
+    }
+
+    .dc-page .dc-nav-link.is-active {
+        padding-left: 10px;
+        border-left-color: var(--dc-green-bright);
+    }
+
+    .dc-header-actions {
+        margin-left: auto;
+    }
+
+    .dc-gh-label {
+        display: none;
+    }
+
+    .dc-page .dc-gh-btn {
+        padding: 0 10px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dc-page * {
+        transition: none !important;
+    }
+}
+
+/* =========================================================================
+   "Cheat Sheets" dropdown in the header
+   ========================================================================= */
+
+.dc-has-menu {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+}
+
+.dc-caret {
+    transition: transform 0.15s ease;
+}
+
+.dc-caret.is-open {
+    transform: rotate(180deg);
+}
+
+.dc-menu {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    z-index: 60;
+    transform: translateX(-50%);
+    display: grid;
+    gap: 2px;
+    width: 290px;
+    padding: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    background-color: var(--dc-ink-panel);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+}
+
+.dc-page .dc-menu-item {
+    display: block;
+    padding: 9px 10px;
+    border-radius: 8px;
+    color: rgba(255, 255, 255, 0.9);
+    transition: background-color 0.15s ease;
+}
+
+.dc-page .dc-menu-item:hover {
+    background-color: rgba(34, 197, 94, 0.16);
+}
+
+.dc-page .dc-menu-item.is-active {
+    background-color: rgba(34, 197, 94, 0.22);
+}
+
+.dc-menu-item-name {
+    display: block;
+    font-size: 13.5px;
+    font-weight: 700;
+}
+
+.dc-menu-item-copy {
+    display: block;
+    margin-top: 2px;
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 11.5px;
+    line-height: 1.4;
+}
+
+/* =========================================================================
+   Cheat sheet routes: dark page header + "docs" surface
+   =========================================================================
+   The demos themselves keep every rule from cheat-sheet.css. Only the
+   chrome around them is restyled: page background, section headings and the
+   .snippet cards. Each selector below is written with the `.dc-page` /
+   `.dc-doc` prefix so it outranks cheat-sheet.css's element selectors
+   (`section > h2` = 0-0-2, `.snippet > h2` = 0-1-2). */
+
+/* --- "On this page" sidebar ---------------------------------------------
+   A fixed column in the left gutter, below the sticky header. On wide screens
+   .dc-doc is padded so both the dark page header and the content shift right
+   and nothing is covered; narrower than that the panel slides in over the
+   page as a drawer. Open/closed is <html data-contents> (ContentsToggle in the
+   header + public/contents-init.js). */
+
+.dc-toc {
+    position: fixed;
+    top: 60px;
+    left: 0;
+    bottom: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: 264px;
+    background-color: var(--dc-surface);
+    border-right: 1px solid var(--dc-border);
+    transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+html[data-contents="closed"] .dc-toc {
+    transform: translateX(calc(-100% - 1px));
+    opacity: 0;
+    pointer-events: none;
+}
+
+.dc-toc-title {
+    margin: 0;
+    padding: 12px 16px 10px;
+    border-bottom: 1px solid var(--dc-border);
+    color: var(--dc-text-muted);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+/* Filter box: narrows the list below to the headings that match. */
+.dc-toc-search {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 10px 12px 2px;
+    padding: 0 8px;
+    border: 1px solid var(--dc-border);
+    border-radius: var(--dc-radius);
+    background-color: var(--dc-surface-alt);
+    color: var(--dc-text-muted);
+}
+
+.dc-toc-search:focus-within {
+    border-color: var(--dc-green);
+    background-color: var(--dc-surface);
+}
+
+.dc-toc-search input {
+    flex: 1;
+    min-width: 0;
+    padding: 7px 0;
+    border: 0;
+    background: none;
+    color: var(--dc-text);
+    font: inherit;
+    font-size: 12.5px;
+}
+
+.dc-toc-search input::placeholder {
+    color: var(--dc-text-muted);
+}
+
+.dc-toc-search input:focus {
+    outline: none;
+}
+
+/* The UA clear button would sit next to ours. */
+.dc-toc-search input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.dc-toc-clear {
+    display: flex;
+    align-items: center;
+    padding: 2px;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--dc-text-muted);
+    cursor: pointer;
+}
+
+.dc-toc-clear:hover {
+    color: var(--dc-text);
+}
+
+.dc-toc-empty {
+    margin: 0;
+    padding: 10px 16px;
+    color: var(--dc-text-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.dc-toc-list {
+    padding: 8px 0 6px;
+}
+
+.dc-page .dc-toc-link {
+    display: block;
+    padding: 5px 16px;
+    border-left: 2px solid transparent;
+    color: var(--dc-text-muted);
+    font-size: 12.5px;
+    line-height: 1.4;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: color 0.12s ease, background-color 0.12s ease;
+}
+
+.dc-page .dc-toc-link:hover {
+    background-color: var(--dc-surface-alt);
+    color: var(--dc-text);
+}
+
+.dc-page .dc-toc-link.is-active {
+    border-left-color: var(--dc-green);
+    background-color: var(--dc-green-soft);
+    color: var(--dc-green-strong);
+    font-weight: 700;
+}
+
+/* h1 (page title) > section h2 (topic) > .snippet h2 (card). */
+.dc-page .dc-toc-link.lvl-1 {
+    padding-top: 8px;
+    color: var(--dc-text);
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+}
+
+.dc-page .dc-toc-link.lvl-2 {
+    margin-top: 6px;
+    color: var(--dc-text);
+    font-size: 12.5px;
+    font-weight: 700;
+}
+
+.dc-page .dc-toc-link.lvl-3 {
+    padding-left: 30px;
+    font-size: 12px;
+}
+
+/* Wide screens: make room for the panel instead of covering the content. */
+@media (min-width: 1100px) {
+    html[data-contents="open"] .dc-doc {
+        padding-left: 264px;
+    }
+}
+
+/* Narrower: the panel opens over the page. */
+@media (max-width: 1099px) {
+    .dc-toc {
+        box-shadow: 6px 0 18px rgba(16, 24, 40, 0.16);
+    }
+}
+
+/* Very narrow: no room for a reading aid at all. */
+@media (max-width: 767px) {
+    .dc-toc {
+        display: none;
+    }
+
+    .dc-contents-btn {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dc-toc {
+        transition: none;
+    }
+}
+
+/* The panel scrolls as one column: the heading list, then the lower panels. */
+.dc-toc-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 8px 0 16px;
+}
+
+/* cheat-sheet.css turns every <section> into a grid and every <nav> at 60px
+   tall; the sidebar panels opt out (devcheet.css loads last, and the class
+   outranks the bare element selectors). */
+.dc-page .dc-toc-section {
+    display: block;
+    grid-column: auto;
+    margin: 0;
+    padding: 0;
+}
+
+.dc-toc-auth {
+    min-height: 0;
+    margin: 0;
+    padding: 8px 16px 12px;
+}
+
+/* --- "Task Completed" checklist ------------------------------------------ */
+
+.dc-toc-progress {
+    margin: 0;
+    padding: 5px 16px 8px;
+    color: var(--dc-text-muted);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.dc-toc-task-list {
+    margin: 0;
+    padding: 0 8px 2px 16px;
+    list-style: none;
+}
+
+.dc-toc-task label {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.dc-toc-task label:hover {
+    background-color: var(--dc-surface-alt);
+}
+
+.dc-page .dc-toc-task input[type="checkbox"] {
+    flex: none;
+    margin: 0;
+    accent-color: var(--dc-green);
+}
+
+.dc-toc-task-text {
+    flex: 1;
+    min-width: 0;
+    color: var(--dc-text);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.dc-toc-task.is-done .dc-toc-task-text {
+    color: var(--dc-text-muted);
+    text-decoration: line-through;
+}
+
+/* --- "Tech" labels -------------------------------------------------------- */
+
+.dc-toc-tech-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 6px 16px 10px;
+    list-style: none;
+}
+
+.dc-toc-chip {
+    padding: 3px 9px;
+    border: 1px solid var(--dc-border);
+    border-radius: 999px;
+    background-color: var(--dc-surface-alt);
+    color: var(--dc-text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* --- "Account" — Sign in / Sign up ---------------------------------------- */
+
+.dc-page .dc-toc-auth-link {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 10px;
+    border: 1px solid var(--dc-border);
+    border-radius: var(--dc-radius);
+    color: var(--dc-text);
+    font-size: 12.5px;
+    font-weight: 700;
+    transition: color 0.12s ease, background-color 0.12s ease,
+        border-color 0.12s ease;
+}
+
+.dc-page .dc-toc-auth-link:hover {
+    border-color: var(--dc-green);
+    background-color: var(--dc-green-soft);
+    color: var(--dc-green-strong);
+}
+
+.dc-page .dc-toc-auth-primary {
+    border: 0;
+    background-color: var(--dc-green);
+    color: #ffffff;
+}
+
+.dc-page .dc-toc-auth-primary:hover {
+    background-color: var(--dc-green-strong);
+    color: #ffffff;
+}
+
+.dc-doc {
+    display: block;
+    background-color: var(--dc-surface-alt);
+    transition: padding-left 0.2s ease;
+    padding-bottom: 12px;
+}
+
+.dc-doc-head {
+    background-color: var(--dc-ink-hero);
+    background-image: radial-gradient(
+        70% 130% at 85% 40%,
+        rgba(22, 163, 116, 0.18),
+        transparent 70%
+    );
+    border-bottom: 1px solid var(--dc-hairline);
+    padding: 26px 0 30px;
+    color: var(--dc-on-ink);
+}
+
+.dc-page .dc-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--dc-on-ink-faint);
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.dc-page .dc-back:hover {
+    color: var(--dc-green-bright);
+}
+
+.dc-doc-eyebrow {
+    margin-top: 16px;
+    color: var(--dc-green-bright);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+}
+
+.dc-page .dc-doc-title {
+    margin: 3px 0 0;
+    padding: 0;
+    color: var(--dc-on-ink);
+    font-size: clamp(30px, 5vw, 42px);
+    font-weight: 800;
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+}
+
+.dc-doc-copy {
+    max-width: 66ch;
+    margin-top: 9px;
+    color: var(--dc-on-ink-muted);
+    font-size: 14.5px;
+    line-height: 1.55;
+}
+
+.dc-doc-chips {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 18px;
+}
+
+/* --- content wrapper ---------------------------------------------------- */
+
+/* The outer <section> of each content component (e.g. <section id="css">)
+   becomes the page container. It stays the grid cheat-sheet.css makes it. */
+.dc-page .dc-doc > section {
+    box-sizing: border-box;
+    max-width: var(--dc-max);
+    margin: 0 auto;
+    padding: 26px 24px 0;
+    gap: 16px;
+}
+
+/* Topic sections inside it (Templates, Elements, Forms, ...). */
+.dc-page .dc-doc section section {
+    margin: 0;
+    padding: 0;
+    gap: 16px;
+}
+
+/* Section heading — replaces the old grey-bordered pill. */
+.dc-page .dc-doc section > h2 {
+    grid-column: 1 / -1;
+    margin: 14px 0 2px;
+    padding: 0 0 10px;
+    border: 0;
+    border-bottom: 1px solid var(--dc-border);
+    border-radius: 0;
+    color: var(--dc-green);
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+
+/* --- snippet cards ------------------------------------------------------ */
+
+.dc-page .dc-doc .snippet {
+    border: 1px solid var(--dc-border);
+    border-radius: var(--dc-radius-lg);
+    background-color: var(--dc-surface);
+    box-shadow: var(--dc-shadow);
+}
+
+/* Direct children of a section are spaced by the grid `gap` above; nested
+   snippets (inside .grid or .container demos) keep their own margin. */
+.dc-page .dc-doc section > .snippet {
+    margin: 0;
+}
+
+.dc-page .dc-doc .snippet > h2 {
+    display: block;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--dc-border);
+    background-color: var(--dc-surface-alt);
+    color: var(--dc-green);
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+/* Property names like `font-family:` stay monospace, in the brand green. */
+.dc-page .dc-doc .snippet > h2.code {
+    color: var(--dc-green);
+    font-family: var(--font-family-code);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+/* Captions and legends that belong to a demo (they used to be <h3>, which
+   made them look like section subtitles and put them in the old contents
+   sidebar). See .ex-legend in AnimationContent / CssContent. */
+.dc-page .dc-doc .ex-legend {
+    padding: 9px 14px 0;
+    color: var(--dc-text-muted);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.45;
+}
+
+.dc-page .dc-doc .callout > .ex-legend {
+    padding: 6px 0 0;
+    text-align: center;
+}
+
+/* `overflow: scroll` in cheat-sheet.css shows permanent scrollbars on some
+   platforms; `auto` only shows them when the demo really overflows. */
+.dc-page .dc-doc .codeblock {
+    padding: 12px 14px;
+    overflow: auto;
+}
+
+.dc-page .dc-doc .snippet a:hover {
+    color: var(--dc-green-strong);
+    text-decoration: underline;
+}
+
+/* =========================================================================
+   Narrow screens: dropdown becomes part of the stacked menu
+   ========================================================================= */
+
+/* --- live runnable examples (JavaScript cheat sheet) -------------------------
+   The LiveExample runner: a read-only code surface, a Run button with a status
+   line, and an output panel. Reuses the brand tokens for both themes. */
+
+.dc-page .dc-doc .dc-live {
+    display: block;
+    margin: 10px 0 0;
+    border: 1px solid var(--dc-border);
+    border-radius: var(--dc-radius);
+    background-color: var(--dc-surface);
+    overflow: hidden;
+}
+
+/* Source lines the user is running — read-only, like the sheet's own code. */
+.dc-page .dc-doc .dc-live-code {
+    padding: 10px 14px;
+    overflow: auto;
+    background-color: var(--dc-surface-alt);
+}
+
+.dc-page .dc-doc .dc-live-code > code {
+    display: block;
+    white-space: pre;
+    color: var(--dc-text);
+    font-family: var(--font-family-code);
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+
+.dc-page .dc-doc .dc-live-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 14px;
+    border-top: 1px solid var(--dc-border);
+    background-color: var(--dc-surface);
+}
+
+.dc-page .dc-doc .dc-live-run {
+    border: 0;
+    border-radius: 8px;
+    padding: 6px 16px;
+    background-color: var(--dc-green);
+    color: #062b12;
+    font-family: var(--font-sans, "Source Sans Pro", system-ui, sans-serif);
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.dc-page .dc-doc .dc-live-run:hover {
+    background-color: var(--dc-green-strong);
+}
+
+.dc-page .dc-doc .dc-live-run:disabled {
+    background-color: var(--dc-green-soft);
+    color: var(--dc-text-muted);
+    cursor: wait;
+}
+
+.dc-page .dc-doc .dc-live-status {
+    color: var(--dc-text-muted);
+    font-size: 12px;
+}
+
+.dc-page .dc-doc .dc-live-status-running {
+    color: var(--dc-green);
+}
+
+.dc-page .dc-doc .dc-live-status-done {
+    color: var(--dc-green);
+}
+
+.dc-page .dc-doc .dc-live-status-error {
+    color: #e5484d;
+}
+
+.dc-page .dc-doc .dc-live-out {
+    display: block;
+    min-height: 20px;
+    padding: 8px 14px;
+    border-top: 1px solid var(--dc-border);
+    background-color: var(--dc-surface);
+}
+
+.dc-page .dc-doc .dc-live-out > .dc-line {
+    display: block;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: var(--dc-text);
+    font-family: var(--font-family-code);
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+
+.dc-page .dc-doc .dc-live-out > .dc-line-err {
+    color: #e5484d;
+}
+/* --- editable live React examples (/react) ---------------------------------
+   ReactLiveExample: an editable <textarea>, a Run/Reset toolbar, and a
+   preview panel the compiled component renders into. Reuses the brand tokens
+   and the .dc-live status colours. */
+
+.dc-page .dc-doc .dc-react-live {
+    display: block;
+    margin: 10px 0 0;
+    border: 1px solid var(--dc-border);
+    border-radius: var(--dc-radius);
+    background-color: var(--dc-surface);
+    overflow: hidden;
+}
+
+.dc-react-live-editor {
+    display: block;
+    background-color: var(--dc-surface-alt);
+    /* Single source of truth for the editor's code metrics. The colored
+       overlay mirror (.dc-react-live-hl) reads the same values and the
+       responsive blocks below only restate these variables — so the <pre>
+       and the <textarea> can never drift out of alignment. */
+    --dc-live-code-size: 12.5px;
+    --dc-live-code-pad-y: 10px;
+    --dc-live-code-pad-x: 14px;
+}
+
+.dc-react-live-label {
+    display: block;
+    padding: 8px 14px 0;
+    color: var(--dc-text-muted);
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+.dc-react-live-label code {
+    display: inline;
+    color: var(--dc-green);
+    font-size: 11.5px;
+}
+
+.dc-react-live-editor textarea {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 200px;
+    margin: 6px 0 0;
+    padding: var(--dc-live-code-pad-y) var(--dc-live-code-pad-x);
+    border: 0;
+    border-radius: 0;
+    background-color: var(--dc-surface-alt);
+    color: var(--dc-text);
+    font-family: var(--font-family-code);
+    font-size: var(--dc-live-code-size);
+    line-height: 1.55;
+    resize: vertical;
+    tab-size: 2;
+    white-space: pre;
+    overflow: auto;
+}
+
+.dc-react-live-editor textarea:focus {
+    outline: 2px solid var(--dc-green);
+    outline-offset: -2px;
+}
+
+.dc-react-live-hint {
+    margin: 0;
+    padding: 8px 14px;
+    border-top: 1px solid var(--dc-border);
+    background-color: var(--dc-surface);
+    color: var(--dc-text-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.dc-react-live-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 14px;
+    border-top: 1px solid var(--dc-border);
+    background-color: var(--dc-surface);
+}
+
+.dc-page .dc-doc .dc-react-live-run {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 0;
+    border-radius: 8px;
+    padding: 6px 16px;
+    background-color: var(--dc-green);
+    color: #062b12;
+    font-family: var(--font-sans, "Source Sans Pro", system-ui, sans-serif);
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.dc-page .dc-doc .dc-react-live-run:hover {
+    background-color: var(--dc-green-strong);
+}
+
+.dc-page .dc-doc .dc-react-live-reset {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--dc-border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    background-color: transparent;
+    color: var(--dc-text-muted);
+    font-family: var(--font-sans, "Source Sans Pro", system-ui, sans-serif);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.dc-page .dc-doc .dc-react-live-reset:hover {
+    border-color: var(--dc-green);
+    color: var(--dc-green-strong);
+}
+
+.dc-react-live-status {
+    color: var(--dc-text-muted);
+    font-size: 12px;
+}
+
+.dc-react-live-status-compiling,
+.dc-react-live-status-rendered {
+    color: var(--dc-green);
+}
+
+.dc-react-live-status-error {
+    color: #e5484d;
+}
+
+.dc-react-live-preview {
+    display: block;
+    padding: 8px 14px 12px;
+    border-top: 1px solid var(--dc-border);
+    background-color: var(--dc-surface);
+}
+
+.dc-react-live-preview-label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--dc-text-muted);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.dc-react-live-preview-body {
+    min-height: 40px;
+}
+
+.dc-react-live-empty {
+    margin: 0;
+    color: var(--dc-text-muted);
+    font-size: 12.5px;
+}
+
+.dc-react-err {
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid rgba(229, 72, 77, 0.4);
+    border-radius: 8px;
+    background-color: rgba(229, 72, 77, 0.08);
+    color: #e5484d;
+    font-family: var(--font-family-code);
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+/* The preview is a live browser — reset the doc chrome so demos behave like
+   the app being built, not like a cheat-sheet page. */
+.dc-react-live-preview-body button,
+.dc-react-live-preview-body input,
+.dc-react-live-preview-body select,
+.dc-react-live-preview-body textarea {
+    font: inherit;
+    color: inherit;
+}
+
+.dc-react-live-preview-body button {
+    padding: 4px 10px;
+    border: 1px solid var(--dc-border);
+    border-radius: 6px;
+    background-color: var(--dc-surface-alt);
+    color: var(--dc-text);
+    cursor: pointer;
+}
+
+.dc-react-live-preview-body button:hover {
+    border-color: var(--dc-green);
+}
+
+.dc-react-live-preview-body code {
+    display: inline;
+    padding: 1px 4px;
+    border-radius: 4px;
+    background-color: var(--dc-surface-alt);
+    font-size: 0.9em;
+}
+
+
+@media (max-width: 899px) {
+    .dc-has-menu {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .dc-menu {
+        position: static;
+        transform: none;
+        width: auto;
+        margin: 2px 0 6px;
+        box-shadow: none;
+    }
+
+    .dc-page .dc-doc > section {
+        padding: 20px 16px 0;
+    }
+}
+
+/* =========================================================================
+   Auth placeholder pages (/signin, /signup)
+   =========================================================================
+   The dark band reuses .dc-doc-head verbatim; only the card below is new. */
+
+.dc-auth {
+    display: block;
+    background-color: var(--dc-surface-alt);
+    padding-bottom: 56px;
+}
+
+.dc-auth-card {
+    box-sizing: border-box;
+    max-width: 720px;
+    margin: 32px auto 64px;
+    padding: 26px 28px;
+    border: 1px solid var(--dc-border);
+    border-radius: var(--dc-radius-lg);
+    background-color: var(--dc-surface);
+    box-shadow: var(--dc-shadow-lg);
+}
+
+.dc-auth-note {
+    margin: 0 0 20px;
+    padding: 14px 16px;
+    border-left: 3px solid var(--dc-green);
+    border-radius: 0 var(--dc-radius) var(--dc-radius) 0;
+    background-color: var(--dc-green-soft);
+    color: var(--dc-text);
+    font-size: 13.5px;
+    line-height: 1.6;
+}
+
+.dc-auth-note-title {
+    color: var(--dc-green-strong);
+    font-weight: 700;
+}
+
+.dc-page .dc-auth-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 999px;
+    background-color: var(--dc-green);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+    transition: background-color 0.15s ease;
+}
+
+.dc-page .dc-auth-cta:hover {
+    background-color: var(--dc-green-strong);
+    color: #ffffff;
+}
+
+
+/* visually-hidden: keep an element for screen readers / SEO but hide it
+   visually (used when a page hides its doc-header title) */
+.dc-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* --- responsive: all devices -------------------------------------------- */
+
+@media (max-width: 767px) {
+
+    /* editor: bigger tap-friendly type, slightly shorter on phones. Only the
+       variables change — the textarea and the mirror both follow them. */
+    .dc-react-live-editor {
+        --dc-live-code-size: 14px;
+    }
+
+    .dc-react-live-editor textarea {
+        min-height: 170px;
+    }
+
+    .dc-react-live-toolbar {
+        flex-wrap: wrap;
+    }
+
+    .dc-page .dc-doc .dc-react-live-run,
+    .dc-page .dc-doc .dc-react-live-reset {
+        padding: 8px 16px;
+    }
+}
+
+
+@media (max-width: 479px) {
+
+    .dc-react-live-editor {
+        --dc-live-code-size: 14px;
+        --dc-live-code-pad-x: 12px;
+    }
+
+    .dc-react-live-editor textarea {
+        min-height: 150px;
+    }
+
+    .dc-react-live-label,
+    .dc-react-live-hint {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    .dc-react-live-toolbar {
+        gap: 8px;
+        padding: 7px 12px;
+    }
+
+    .dc-page .dc-doc .dc-react-live-run,
+    .dc-page .dc-doc .dc-react-live-reset {
+        padding: 7px 14px;
+    }
+}
+
+/* --- live editor: syntax highlighting overlay ---------------------------
+   The textarea keeps transparent text + a visible caret; this pre paints the
+   colored token mirror underneath. Identical font metrics are load-bearing. */
+
+.dc-page {
+    /* Code token palette — light theme */
+    --dc-code-cmt: #8b93a1;
+    --dc-code-str: #1a7f37;
+    --dc-code-kw: #a626a4;
+    --dc-code-lit: #b45309;
+    --dc-code-num: #986801;
+    --dc-code-tag: #d12f4b;
+    --dc-code-fn: #1d63d1;
+}
+
+html.dark .dc-page {
+    /* Code token palette — dark theme */
+    --dc-code-cmt: #7d8590;
+    --dc-code-str: #7ee787;
+    --dc-code-kw: #d2a8ff;
+    --dc-code-lit: #79c0ff;
+    --dc-code-num: #ffa657;
+    --dc-code-tag: #ff7b72;
+    --dc-code-fn: #dcdcaa;
+}
+
+.dc-react-live-stack {
+    position: relative;
+    margin: 6px 0 0;
+}
+
+/* Specificity is deliberately raised above `.dc-react-live-editor textarea`
+   (which sets an opaque background) so the overrides hold regardless of
+   source order. */
+
+.dc-react-live-editor .dc-react-live-stack textarea {
+    position: relative;
+    z-index: 1;
+    margin: 0;
+    /* The mirrored <pre> behind this textarea supplies the background and the
+       colored glyphs. This layer must therefore be fully see-through: an
+       opaque background would hide the mirror (making the code invisible,
+       since the textarea's own text is transparent), and SO WOULD an opaque
+       text color. Only the caret stays visible. */
+    background-color: transparent;
+    background-image: none;
+    color: transparent;
+    caret-color: var(--dc-green-strong);
+}
+
+.dc-react-live-hl {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    /* Same variables as the textarea above — see .dc-react-live-editor. */
+    padding: var(--dc-live-code-pad-y) var(--dc-live-code-pad-x);
+    border: 0;
+    border-radius: 0;
+    background-color: var(--dc-surface-alt);
+    color: var(--dc-text);
+    font-family: var(--font-family-code);
+    font-size: var(--dc-live-code-size);
+    line-height: 1.55;
+    tab-size: 2;
+    white-space: pre;
+    overflow: hidden;
+    pointer-events: none;
+    font-variant-ligatures: none;
+    letter-spacing: normal;
+}
+
+.dc-react-live-stack textarea {
+    font-variant-ligatures: none;
+    letter-spacing: normal;
+}
+
+.dc-react-live-hl .tok-cmt { color: var(--dc-code-cmt); font-style: italic; }
+.dc-react-live-hl .tok-str { color: var(--dc-code-str); }
+.dc-react-live-hl .tok-kw  { color: var(--dc-code-kw); font-weight: 600; }
+.dc-react-live-hl .tok-lit { color: var(--dc-code-lit); }
+.dc-react-live-hl .tok-num { color: var(--dc-code-num); }
+.dc-react-live-hl .tok-tag { color: var(--dc-code-tag); }
+.dc-react-live-hl .tok-fn  { color: var(--dc-code-fn); }
