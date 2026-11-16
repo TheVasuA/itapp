@@ -225,11 +225,20 @@ export default async function ConceptPage({
             ))
           ) : null}
 
-          {/* Mobile: videos inline below content */}
-          <div className="xl:hidden">
-            <VideoEmbeds videos={videos} />
-          </div>
         </ConceptGate>
+
+        {/* Mobile/tablet: keep the secondary panel collapsed until requested. */}
+        {videos.length > 0 && (
+          <details className="mt-8 rounded-xl border border-border bg-card px-4 xl:hidden">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 py-3 text-sm font-semibold marker:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+              Suggested videos
+              <span aria-hidden="true" className="text-muted-foreground">+</span>
+            </summary>
+            <div className="border-t border-border">
+              <VideoEmbeds videos={videos} />
+            </div>
+          </details>
+        )}
 
         {/* Previous / Next topic navigation */}
         <nav

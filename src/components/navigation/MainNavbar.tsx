@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ChevronDown, Menu, Search } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Menu, Search } from 'lucide-react';
 
 import { toggleNavDrawer } from '@/store/slices/uiSlice';
 import { useAppDispatch } from '@/store/hooks';
@@ -31,8 +31,13 @@ export default function MainNavbar({ menuData = [] }: { menuData?: MenuCategory[
   const pathname = usePathname();
   const dispatch = useAppDispatch();
   const [megaOpen, setMegaOpen] = useState(false);
+  const [canScrollTechnologies, setCanScrollTechnologies] = useState({
+    left: false,
+    right: false,
+  });
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const headerRef = useRef<HTMLElement | null>(null);
+  const technologyNavRef = useRef<HTMLDivElement | null>(null);
 
   const openMega = useCallback(() => {
     if (closeTimerRef.current) {
@@ -80,6 +85,35 @@ export default function MainNavbar({ menuData = [] }: { menuData?: MenuCategory[
   useEffect(() => () => {
     if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
   }, []);
+
+  useEffect(() => {
+    const element = technologyNavRef.current;
+    if (!element) return;
+
+    const updateScrollButtons = () => {
+      setCanScrollTechnologies({
+        left: element.scrollLeft > 0,
+        right: element.scrollLeft + element.clientWidth < element.scrollWidth - 1,
+      });
+    };
+
+    updateScrollButtons();
+    element.addEventListener('scroll', updateScrollButtons, { passive: true });
+    const observer = new ResizeObserver(updateScrollButtons);
+    observer.observe(element);
+
+    return () => {
+      element.removeEventListener('scroll', updateScrollButtons);
+      observer.disconnect();
+    };
+  }, [menuData]);
+
+  const scrollTechnologies = (direction: 'left' | 'right') => {
+    technologyNavRef.current?.scrollBy({
+      left: direction === 'left' ? -240 : 240,
+      behavior: 'smooth',
+    });
+  };
 
   const totalLanguages = menuData.reduce((sum, cat) => sum + cat.languages.length, 0);
   const onProjects = pathname?.startsWith('/projects');
@@ -158,6 +192,57 @@ export default function MainNavbar({ menuData = [] }: { menuData?: MenuCategory[
             onMouseLeave={scheduleMegaClose}
           />
         )}
+
+        <nav
+          aria-label="Languages secondary navigation"
+          className="border-t border-border/60 bg-muted/30"
+        >
+          <div className="mx-auto flex h-11 max-w-7xl items-center gap-1 px-2">
+            <button
+              type="button"
+              onClick={() => scrollTechnologies('left')}
+              disabled={!canScrollTechnologies.left}
+              aria-label="Scroll languages left"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <div
+              ref={technologyNavRef}
+              className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-2 touch-pan-x overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+            <span className="mr-2 shrink-0 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            </span>
+            {menuData.flatMap((category) => category.languages).map((language) => {
+              const active = pathname?.split('/')[1] === language.key;
+              return (
+                <Link
+                  key={language.key}
+                  href={`/${language.key}`}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'inline-flex h-8 shrink-0 items-center rounded-md px-2.5 text-sm motion-safe:transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    active
+                      ? 'bg-primary/10 font-medium text-primary'
+                      : 'text-muted-foreground'
+                  )}
+                >
+                  {language.label}
+                </Link>
+              );
+            })}
+            </div>
+            <button
+              type="button"
+              onClick={() => scrollTechnologies('right')}
+              disabled={!canScrollTechnologies.right}
+              aria-label="Scroll languages right"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        </nav>
       </header>
 
       <MobileNavigation menuData={menuData} />
