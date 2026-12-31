@@ -1,0 +1,3 @@
+/* The old site loads "Source Code Pro" / "Source Sans Pro" from Google
+   Fonts (see the <link> tags in layout.tsx). Keep the original
+   font-family variables untouched so rendering stays pixel-identical. */

@@ -48,16 +48,9 @@ const nextConfig = {
         source: '/:path*',
         headers: securityHeaders,
       },
-      {
-        // Long-lived immutable caching for Next.js build output (hashed assets).
-        source: '/_next/static/:path*',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: 'public, max-age=31536000, immutable',
-          },
-        ],
-      },
+      // No custom Cache-Control for /_next/static: Next.js already serves
+      // hashed build assets as immutable in production, and overriding it
+      // makes the dev server's browser cache serve stale chunks.
       {
         // Cache static media served from /public (icons, OG images, fonts).
         source: '/og/:path*',

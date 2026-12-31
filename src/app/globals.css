@@ -1,19 +1,23 @@
 /*
  * Global styles for the Dev Learning Platform.
  *
- * Tailwind layers + the green → yellow design-token system. All themeable color
- * is expressed as HSL CSS variables using the shadcn/ui token names so every
- * generated primitive and Tailwind utility consumes one source of truth.
+ * Tailwind layers + the green -> yellow design-token system, using shadcn/ui
+ * token names so every primitive and utility reads from one source of truth.
  *
- *   :root  — light theme (default token set)
- *   .dark  — dark theme (token values swapped when the `dark` class is on <html>)
+ *   :root  - light theme
+ *   .dark  - dark theme (applied when the `dark` class is on <html>)
  *
- * The same values live in src/styles/tokens.js (canonical JS map) and are wired
- * into Tailwind via `theme.extend.colors` using `hsl(var(--token))`.
+ * The same values live in src/styles/tokens.ts and are wired into Tailwind via
+ * `theme.extend.colors` using `hsl(var(--token))`.
  *
- * Contrast (WCAG AA): text on --primary (green) uses a light foreground; text on
- * --accent/--secondary (yellow/gold) uses a DARK foreground — yellow + white
- * text fails AA, so those foregrounds are intentionally dark.
+ * Contrast (WCAG AA):
+ *   - light --primary (142 72% 29%) with white text is ~5:1.
+ *   - dark  --primary (142 69% 58%) is paired with a near-black foreground.
+ *   - --secondary/--accent (yellow/gold) always use a DARK foreground; white on
+ *     yellow fails AA.
+ *
+ * Hover surfaces in components use `muted`, not `accent`, so the gold accent
+ * stays reserved for emphasis (badges, highlights) instead of every hover.
  */
 
 @tailwind base;
@@ -22,59 +26,110 @@
 
 @layer base {
   :root {
-    --background: 60 30% 99%; /* near-white, faint warm tint */
-    --foreground: 150 25% 12%; /* deep green-black text */
+    --background: 0 0% 100%;
+    --foreground: 160 20% 9%;
     --card: 0 0% 100%;
-    --card-foreground: 150 25% 12%;
+    --card-foreground: 160 20% 9%;
     --popover: 0 0% 100%;
-    --popover-foreground: 150 25% 12%;
-    --primary: 142 70% 40%; /* vivid green (brand) */
-    --primary-foreground: 0 0% 100%; /* white text on green (AA) */
-    --secondary: 48 95% 55%; /* warm yellow */
-    --secondary-foreground: 36 45% 14%; /* dark brown-ish text on yellow (AA) */
-    --accent: 48 95% 55%; /* yellow accent (matches secondary) */
-    --accent-foreground: 36 45% 14%; /* DARK text on yellow (AA) */
-    --muted: 150 16% 95%;
-    --muted-foreground: 150 10% 38%;
-    --border: 150 14% 88%;
-    --input: 150 14% 88%;
-    --ring: 142 70% 40%; /* green focus ring */
-    --destructive: 0 72% 50%;
+    --popover-foreground: 160 20% 9%;
+    --primary: 142 72% 29%; /* brand green, AA with white text */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 48 96% 53%; /* warm yellow */
+    --secondary-foreground: 36 50% 12%;
+    --accent: 48 96% 53%; /* yellow accent (matches secondary) */
+    --accent-foreground: 36 50% 12%;
+    --muted: 150 12% 96%;
+    --muted-foreground: 155 8% 38%;
+    --border: 150 10% 90%;
+    --input: 150 10% 86%;
+    --ring: 142 72% 29%;
+    --destructive: 0 72% 48%;
     --destructive-foreground: 0 0% 100%;
-    --radius: 1rem; /* rounded-2xl baseline */
+    --radius: 0.75rem;
   }
 
   .dark {
-    --background: 150 30% 6%; /* near-black, very dark green-tinted */
-    --foreground: 150 12% 92%; /* light text */
-    --card: 150 24% 9%;
-    --card-foreground: 150 12% 92%;
-    --popover: 150 24% 9%;
-    --popover-foreground: 150 12% 92%;
-    --primary: 142 65% 52%; /* brighter green for dark bg */
-    --primary-foreground: 150 40% 8%; /* dark text on bright green (AA) */
-    --secondary: 45 85% 52%; /* slightly muted gold */
-    --secondary-foreground: 40 60% 10%;
-    --accent: 45 85% 52%; /* muted gold accent */
-    --accent-foreground: 40 60% 10%; /* DARK text on gold (AA) */
-    --muted: 150 18% 16%;
-    --muted-foreground: 150 10% 65%;
-    --border: 150 16% 20%;
-    --input: 150 16% 20%;
-    --ring: 142 65% 52%;
-    --destructive: 0 62% 45%;
+    --background: 160 20% 5%;
+    --foreground: 150 10% 94%;
+    --card: 160 16% 8%;
+    --card-foreground: 150 10% 94%;
+    --popover: 160 16% 8%;
+    --popover-foreground: 150 10% 94%;
+    --primary: 142 69% 58%; /* brighter green for dark backgrounds */
+    --primary-foreground: 150 50% 6%;
+    --secondary: 45 93% 55%;
+    --secondary-foreground: 40 60% 8%;
+    --accent: 45 93% 55%;
+    --accent-foreground: 40 60% 8%;
+    --muted: 160 12% 13%;
+    --muted-foreground: 150 8% 66%;
+    --border: 160 12% 17%;
+    --input: 160 12% 21%;
+    --ring: 142 69% 58%;
+    --destructive: 0 63% 50%;
     --destructive-foreground: 0 0% 100%;
   }
 }
 
 @layer base {
   * {
-    border-color: hsl(var(--border));
+    @apply border-border;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    scroll-padding-top: 5rem; /* keep anchors clear of the sticky navbar */
   }
 
   body {
-    background-color: hsl(var(--background));
-    color: hsl(var(--foreground));
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply tracking-tight text-foreground;
+  }
+
+  ::selection {
+    background-color: hsl(var(--primary) / 0.2);
+  }
+
+  :focus-visible {
+    outline: none;
+  }
+
+  /* Thin, theme-aware scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border)) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    background-color: hsl(var(--border));
+    border-radius: 9999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: hsl(var(--muted-foreground) / 0.5);
+  }
+}
+
+@layer components {
+  /* Inline code inside prose (notes, explanations) */
+  .prose-code code,
+  code.inline {
+    @apply rounded-md border border-border bg-muted px-1.5 py-0.5 font-mono text-[0.85em] text-foreground;
   }
 }
 
@@ -86,5 +141,35 @@
   }
   .scrollbar-none::-webkit-scrollbar {
     display: none;
+  }
+
+  /* Subtle dotted grid used behind hero sections */
+  .bg-grid {
+    background-image: radial-gradient(
+      hsl(var(--foreground) / 0.08) 1px,
+      transparent 1px
+    );
+    background-size: 22px 22px;
+  }
+
+  /* Brand gradient text: primary green -> secondary gold */
+  /* --gradient-end is a darker gold in light mode so large text keeps >=3:1
+     contrast on white (plain --secondary yellow would be ~1.5:1). */
+  :root {
+    --gradient-end: 42 92% 36%;
+  }
+  .dark {
+    --gradient-end: var(--secondary);
+  }
+  .text-gradient {
+    background-image: linear-gradient(
+      100deg,
+      hsl(var(--primary)) 0%,
+      hsl(var(--primary)) 40%,
+      hsl(var(--gradient-end)) 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
 }
